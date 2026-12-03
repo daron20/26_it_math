@@ -1,0 +1,8 @@
+# 데이터는 USB, 코드만 GitHub
+recordings/
+debug_out/
+weights/
+*.pt
+*.npz
+plane.json
+__pycache__/

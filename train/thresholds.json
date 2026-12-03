@@ -1,0 +1,24 @@
+{
+ "names": [
+  "pet",
+  "can",
+  "glass",
+  "paper",
+  "other",
+  "vinyl"
+ ],
+ "thr": {
+  "pet": 0.281,
+  "can": 0.218,
+  "glass": 0.444,
+  "paper": 0.527,
+  "other": 0.1,
+  "vinyl": 0.372
+ },
+ "det_conf": 0.1,
+ "agnostic_nms": true,
+ "imgsz": 640,
+ "target_precision": 0.9,
+ "calib": "val (all)",
+ "model": "C:\\Users\\admin\\Desktop\\code\\trash\\runs\\mix_v2\\weights\\best.pt"
+}

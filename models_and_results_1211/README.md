@@ -8,7 +8,7 @@
 models/   모델 3개. 각 폴더에 best.pt(가중치) + thresholds.json(클래스별 기준값)이 "한 쌍"
   v4b/  mix_1210t/  mix_1210a/
 code/     촬영 후 처리·라벨링·학습·평가·합성 스크립트 (.py)
-app/      시연 앱 코드 (카메라→검출→그림자 제거→겹침 분리→치수→판정). 가중치는 models/에서 복사
+(시연 앱·촬영 코드는 이 폴더가 아니라 저장소 루트의 app/ , train/ 에 있습니다. 가중치는 models/에서 복사)
 results/  비교표(csv·md), 학습 곡선, 학습 데이터 구성표, 대표 예측 그림
 requirements.txt
 ```
@@ -49,10 +49,10 @@ python -m venv .venv ; .\.venv\Scripts\activate
 pip install -r requirements.txt
 ```
 ### 2) 시연 앱에서 모델 쓰기
-1. 쓸 모델 폴더(예: `models/v4b/`)의 `best.pt`와 `thresholds.json`을 **한 쌍으로** `app/weights/`에 복사 (기존 파일은 백업).
+1. 쓸 모델 폴더(예: `models/v4b/`)의 `best.pt`와 `thresholds.json`을 **한 쌍으로** 저장소 루트 `app/weights/`에 복사 (기존 파일은 백업).
    두 파일은 같은 모델에서 나온 것이어야 합니다.
-2. `app/config.py`에서 `DETECTOR = "YOLO"`, 가중치·기준값 경로가 `weights/best.pt`·`weights/thresholds.json`인지 확인.
-3. 실행 (자세한 단계는 `app/README.md`):
+2. 저장소 루트 `app/config.py`에서 `DETECTOR = "YOLO"`, 가중치·기준값 경로가 `weights/best.pt`·`weights/thresholds.json`인지 확인.
+3. 실행 (자세한 단계는 저장소 루트 `app/README.md`, 아래 '사진 찍기와 시연 실행' 참고):
 ```powershell
 cd app
 python test_synthetic.py                         # 카메라 없이 합성 장면 검사
@@ -79,16 +79,16 @@ python code/evaluate_overlap.py dataset_mix_1210t   # 전체/겹침/단일, 클�
 `evaluate_overlap.py`는 저장소 루트(데이터셋이 있는 곳)에서 실행합니다. 모델 경로는 파일 안 `models` 변수를 고치세요.
 
 ## 알아둘 점
-- 촬영(사진 저장) 프로그램은 이 저장소에 없습니다. 시연 앱의 `app/record.py`는 녹화용입니다.
+- 학습용 촬영은 저장소 루트의 `train/04_capture.py`, 시연 앱 녹화는 `app/record.py`입니다(아래 '사진 찍기와 시연 실행').
 - 12/10 시연 중 촬영한 사진은 평가에 쓰지 않았습니다(이 PC에 없었음).
 - 겹침 평가의 한계, 놓친 사진 예시는 `results/miss_*.jpg`, `results/cmp_overlap_0.jpg` 참고.
 
 
 ## 사진 찍기와 시연 실행
 
-> **중요: 저장소 맨 위의 `app\`과 `train\`이 최신 코드입니다.** 이 폴더(`models_and_results_1211\`) 안의 `app\`은 12/1일 자 옛 스냅샷이라
-> `demo_app.py`, `pick_roi.py`, `bench.py`가 없습니다. 시연·촬영은 **저장소 루트의 `app\`, `train\`** 을 쓰세요.
-> 이 폴더에서 가져다 쓸 것은 `models\`(가중치·기준값)와 `results\`입니다.
+> **시연·촬영은 저장소 루트의 `app\`, `train\` 코드를 쓰세요.**
+> 이 폴더(`models_and_results_1211\`)에서 가져다 쓸 것은 `models\`(가중치·기준값)와 `results\`입니다.
+> (처음에 이 폴더에 넣었던 옛 `app` 스냅샷은 삭제했습니다.)
 
 ### 1) 한 번만 하는 준비 (카메라가 연결된 PC)
 - 카메라: Orbbec Femto Mega, 트레이 위 약 65 cm에서 내려다보는 구도. 12V 어댑터 + USB-C를 **USB 3.0 포트에 직접** 연결(허브·연장선 X), Orbbec Viewer는 끄기.

@@ -1,0 +1,13 @@
+﻿# 학습·평가 환경 (이 PC에서 실제 설치된 버전, Python 3.13)
+ultralytics==8.4.215
+torch==2.15.0+cu134
+torchvision==0.29.2+cu134
+opencv-python==5.0.0.93
+numpy==2.3.5
+pandas==3.0.2
+pillow==12.2.0
+PyYAML==6.0.3
+scipy==1.15.3
+matplotlib==3.10.8
+# torch는 CUDA 12.x/13 빌드입니다. 다른 CUDA면 https://pytorch.org 에서 맞는 명령으로 설치하세요.
+# 시연 앱의 카메라(Orbbec Femto Mega)는 별도: pip install --no-deps pyorbbecsdk2  (app/README.md 참고)

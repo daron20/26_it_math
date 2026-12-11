@@ -1,0 +1,23 @@
+﻿# 사진·데이터셋·학습 결과는 올리지 않음 (용량)
+dataset*/
+synth*/
+cam_*/
+runs/
+review_other/
+split_tmp/
+usb_pack*/
+*.log
+*.err
+# 파이썬 캐시
+__pycache__/
+*.pyc
+# 녹화·디버그
+recordings/
+debug_out/
+Log/
+# 가중치는 models/ 아래 것만 올림 (그 외 .pt 제외)
+*.pt
+!models/**/best.pt
+# 비밀정보
+.env
+*.key

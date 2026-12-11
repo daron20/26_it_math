@@ -1,0 +1,24 @@
+{
+ "names": [
+  "pet",
+  "can",
+  "glass",
+  "paper",
+  "other",
+  "vinyl"
+ ],
+ "thr": {
+  "pet": 0.883,
+  "can": 0.124,
+  "glass": 0.688,
+  "paper": 0.265,
+  "other": 0.1,
+  "vinyl": 0.57
+ },
+ "det_conf": 0.1,
+ "agnostic_nms": true,
+ "imgsz": 640,
+ "target_precision": 0.9,
+ "calib": "val (cam)",
+ "model": "models/mix_1210t/best.pt"
+}

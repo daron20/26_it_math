@@ -83,3 +83,62 @@ python code/evaluate_overlap.py dataset_mix_1210t   # 전체/겹침/단일, 클�
 - 12/10 시연 중 촬영한 사진은 평가에 쓰지 않았습니다(이 PC에 없었음).
 - 겹침 평가의 한계, 놓친 사진 예시는 `results/miss_*.jpg`, `results/cmp_overlap_0.jpg` 참고.
 
+
+## 사진 찍기와 시연 실행
+
+> **중요: 저장소 맨 위의 `app\`과 `train\`이 최신 코드입니다.** 이 폴더(`models_and_results_1211\`) 안의 `app\`은 12/1일 자 옛 스냅샷이라
+> `demo_app.py`, `pick_roi.py`, `bench.py`가 없습니다. 시연·촬영은 **저장소 루트의 `app\`, `train\`** 을 쓰세요.
+> 이 폴더에서 가져다 쓸 것은 `models\`(가중치·기준값)와 `results\`입니다.
+
+### 1) 한 번만 하는 준비 (카메라가 연결된 PC)
+- 카메라: Orbbec Femto Mega, 트레이 위 약 65 cm에서 내려다보는 구도. 12V 어댑터 + USB-C를 **USB 3.0 포트에 직접** 연결(허브·연장선 X), Orbbec Viewer는 끄기.
+- `pip install --no-deps pyorbbecsdk2` (`--no-deps` 필수, 빼면 opencv와 충돌). 기준 버전은 `train\README.md` 참고(pyorbbecsdk2 2.1.3).
+- 카메라마다 1회: `python train\setup_metadata.py` (관리자 권한 [예]) — 안 하면 Color·Depth 시각이 어긋납니다.
+- 연결 확인: `python train\00_check_device.py`, `python train\02_view_aligned.py`
+
+### 2) 시연용 모델 넣기
+`models\v4b\`의 `best.pt`와 `thresholds.json`을 **한 쌍으로** 저장소 루트 `app\weights\`에 복사합니다(폴더가 없으면 만들기, 기존 파일은 백업).
+```powershell
+mkdir app\weights
+copy models_and_results_1211\models\v4b\best.pt app\weights\best.pt
+copy models_and_results_1211\models\v4b\thresholds.json app\weights\thresholds.json
+```
+`app\config.py`에서 `YOLO_WEIGHTS`, `THRESHOLDS_PATH`가 `weights\best.pt`, `weights\thresholds.json`을 가리키고 `DETECTOR = "YOLO"`인지 확인합니다.
+두 파일은 같은 모델에서 나온 쌍이어야 합니다(다른 모델의 기준값을 섞지 마세요).
+
+### 3) 시연 장소에서 (트레이 고정 후)
+1. **트레이 영역(ROI)**: `python app\pick_roi.py <rgb 사진>` → 나온 `ROI = (...)` 줄을 `app\config.py`에 붙여 넣기.
+2. **바닥 평면 `plane.json` 다시 만들기**: 트레이에 아무것도 없는 상태에서
+   ```powershell
+   cd app
+   python record.py recordings/empty_tray.npz
+   python fit_plane.py recordings/empty_tray.npz      # → plane.json
+   ```
+   `카메라 높이`가 약 650 mm 근처인지 확인하세요(아니면 경고). **카메라나 트레이를 움직였으면 이 단계를 다시 해야 합니다.**
+   `demo_app.py`는 분석(A)을 처음 켤 때 `plane.json`을 읽으므로(코드상 `demo_app.py` 150~159행), `plane.json`을 새로 만들었으면 **앱을 껐다 다시 켜세요.**
+3. **실행**
+   ```powershell
+   cd app
+   python demo_app.py                  # 카메라 연결. 없으면 "연결 안 됨" 화면이 뜸(종료되지 않음)
+   python demo_app.py --fake-camera    # 카메라 없이 합성 장면으로 버튼·촬영 연습
+   python main.py --source camera --detector YOLO   # 실시간 판정 화면(q 종료, s 중간 결과 저장)
+   ```
+   `demo_app.py` 키: `C` 촬영(저장), `A` 분석 켜기/끄기, `P` 저장 영상 재생, `N`/`B` 다음/이전 영상, `R` 카메라 다시 연결,
+   `F` 화면 고정, `V`/`D`/`M` RGB·Depth·마스크 표시, `Q`/`ESC` 종료.
+
+### 4) C 키 촬영 — 저장 위치와 이름
+`C`를 누르면 `app\recordings\<날짜>_<번호>\` 폴더에 다음이 저장됩니다(`demo_app.py` 도움말 기준).
+`rgb.png`, `depth.png`(16비트, mm), `depth_visualization.png`, `detection.json`, `metadata.json`.
+이 폴더는 `python main.py --source recordings/<폴더>` 로 다시 분석할 수 있습니다.
+
+### 5) 학습용 촬영 프로그램 (`train\04_capture.py`)
+`train\femto_utils.py`와 같은 폴더에서 실행합니다.
+```powershell
+cd train
+python 04_capture.py --group A --out cam_1211      # A = 학습용 물체, B = 평가용으로 빼 둔 물체
+```
+- 옵션: `--out`(저장 폴더, 기본 `cam_MMDD`), `--color 1280x720`(중간에 바꾸지 말 것), `--depth`, `--fps`.
+- 키: `SPACE`/`s` 저장, `n` 다음 장면, `0`~`3` 겹침 단계 L0~L3(0 = 안 겹침), `e` 빈 배경 모드, `q`/`ESC` 종료.
+- 저장 구조: `color\A_s001_L0_01.jpg`(원본), `depth\*.png`(mm, 16비트), `preview\*.jpg`, `shots.csv`(note 칸에 물체 메모), `camera.json`.
+- 평가용 물체는 반드시 `--group B`로 찍어서 학습에 섞이지 않게 하세요(`06_train_mix.py`가 B_ 사진을 test로 보냅니다).
+- IR 저장이 들어간 촬영 버전(`04_capture_before_ir.py`, `13_ir_stats.py`)은 이 저장소와 제 작업 PC에 없습니다. 노트북에 있다면 그쪽을 쓰세요.

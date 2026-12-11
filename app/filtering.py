@@ -24,6 +24,11 @@ def _unreliable(d) -> bool:
     return (d.raw_cls or d.cls) in config.DEPTH_UNRELIABLE_CLASSES
 
 
+def _flat(d) -> bool:
+    """바닥에 납작하게 놓여 높이가 거의 0인 클래스인지 (펼친 종이 등). config.FLAT_CLASSES"""
+    return (d.raw_cls or d.cls) in getattr(config, "FLAT_CLASSES", ())
+
+
 # ──────────────────────────────────────────────
 # ① 그림자·배경 제거
 # ──────────────────────────────────────────────
@@ -33,6 +38,8 @@ def remove_shadow_bg(dets: list, hmap: np.ndarray) -> list:
     각 마스크에서 "Depth가 있고 바닥 높이(H_MIN_MM 미만)인 픽셀"만 뺀다.
     빼고 나서 너무 작아진 마스크(FILTER_MIN_AREA_PX 미만)는 바닥을 잘못 잡은 것으로 보고 버린다.
     """
+    if not getattr(config, "SHADOW_BG_ENABLE", True):
+        return dets                  # 꺼짐: 마스크를 손대지 않고 그대로 넘긴다
     valid = ~np.isnan(hmap)
     is_floor = valid & (np.nan_to_num(hmap, nan=0) < config.H_MIN_MM)
     out = []
@@ -40,6 +47,8 @@ def remove_shadow_bg(dets: list, hmap: np.ndarray) -> list:
         m = d.mask & ~is_floor
         if _unreliable(d) and d.mask.sum() > 0 and m.sum() < config.DEPTH_UNRELIABLE_KEEP_FRAC * d.mask.sum():
             m = d.mask.copy()        # 투명 물체 몸통이 바닥으로 측정돼 대부분 지워짐 → 모델이 그린 마스크를 그대로 둔다
+        elif _flat(d) and d.mask.sum() > 0 and m.sum() < getattr(config, "FLAT_KEEP_FRAC", 0.6) * d.mask.sum():
+            m = d.mask.copy()        # 펼친 종이 등 납작한 물체는 원래 바닥 높이 → 지우지 않고 모델 마스크를 그대로 둔다
         # 경계에 붙은 1~2 px 부스러기 정리
         m = cv2.morphologyEx(m.astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)).astype(bool)
         if m.sum() < config.FILTER_MIN_AREA_PX:
@@ -65,6 +74,15 @@ def _jump_edges(hmap: np.ndarray, step: int = 2) -> np.ndarray:
         edge[:, s:s + dx.shape[1]] |= dx
         edge[s:s + dy.shape[0], :] |= dy
     return edge
+
+
+def _is_multipart(mask) -> bool:
+    """마스크가 (얇은 다리로 이어졌거나 떨어진) 큰 조각 2개 이상인지. 모델이 '가려져 둘로 보이는 한 물체'로 냈을 때 True.
+    폭 SPLIT_NECK_PX 보다 넓게 맞닿은 두 물체(붙은 상자)는 열기(open) 뒤에도 한 덩어리라서 False → 기존처럼 높이로 나눈다."""
+    k = int(getattr(config, "SPLIT_NECK_PX", 7))
+    opened = cv2.morphologyEx(mask.astype(np.uint8), cv2.MORPH_OPEN, np.ones((k, k), np.uint8))
+    n, _, stats, _ = cv2.connectedComponentsWithStats(opened, connectivity=8)
+    return sum(1 for i in range(1, n) if stats[i, cv2.CC_STAT_AREA] >= config.SPLIT_MIN_AREA_PX) >= 2
 
 
 def _bbox(m):
@@ -93,6 +111,9 @@ def split_overlap(dets: list, hmap: np.ndarray) -> list:
     for d in dets:
         if _unreliable(d):                                     # 투명 물체는 높이가 들쭉날쭉해 쪼개지므로 나누지 않음 (모델의 구분을 믿음)
             out.append(d)
+            continue
+        if getattr(config, "SPLIT_KEEP_MULTIPART", True) and _is_multipart(d.mask):
+            out.append(d)                                      # 가려져 둘로 보이는 한 물체로 학습된 마스크 → 다시 쪼개지 않음
             continue
         cut = (d.mask & ~edge).astype(np.uint8)
         n, labels, stats, _ = cv2.connectedComponentsWithStats(cut, connectivity=4)

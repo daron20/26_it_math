@@ -55,6 +55,11 @@ def _footprint_rect(xy: np.ndarray):
     return max(ax, ay), min(ax, ay), max(ow, oh), min(ow, oh), box
 
 
+def n_pts_flat_low(use, has_depth) -> bool:
+    """납작한 물체인데 '바닥보다 높은 점'이 유효 점의 절반도 안 되면 True"""
+    return int(use.sum()) < 0.5 * int(has_depth.sum())
+
+
 def measure(det: Detection, points: np.ndarray, hmap: np.ndarray, plane) -> Measure:
     """
     det    : 필터링을 거친 검출 1개
@@ -73,6 +78,8 @@ def measure(det: Detection, points: np.ndarray, hmap: np.ndarray, plane) -> Meas
     use = has_depth & (np.nan_to_num(hmap, nan=0) > config.H_MIN_MM)
     if (det.raw_cls or det.cls) in config.DEPTH_UNRELIABLE_CLASSES:
         use = has_depth                    # 투명 물체: 몸통이 바닥 높이로 재져도 그 점들의 위치가 몸통 자리이므로 치수에 포함
+    elif (det.raw_cls or det.cls) in getattr(config, "FLAT_CLASSES", ()) and n_pts_flat_low(use, has_depth):
+        use = has_depth                    # 펼친 종이 등: 대부분 바닥 높이 → 바닥 높이 점까지 써서 가로·세로를 잰다 (높이는 작게 나옴)
     n_pts = int(use.sum())
 
     if valid_ratio < config.VALID_RATIO_MIN:
